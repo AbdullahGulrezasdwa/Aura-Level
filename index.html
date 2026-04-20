@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AURA CHECK</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #03000a;
+    --card: #0c0720;
+    --accent: #b44fff;
+    --gold: #ffd700;
+    --red: #ff2d55;
+    --cyan: #00f5ff;
+    --text: #e8e0ff;
+    --sub: #7a6a9a;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Starfield */
+  .stars {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .star {
+    position: absolute;
+    border-radius: 50%;
+    background: white;
+    animation: twinkle var(--dur, 3s) ease-in-out infinite alternate;
+    opacity: var(--op, 0.5);
+  }
+  @keyframes twinkle { from { opacity: 0.1; } to { opacity: var(--op, 0.7); } }
+
+  /* Floating orbs */
+  .orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(80px);
+    pointer-events: none;
+    z-index: 0;
+    animation: drift var(--d, 12s) ease-in-out infinite alternate;
+  }
+  @keyframes drift {
+    from { transform: translate(0, 0) scale(1); }
+    to   { transform: translate(var(--tx,40px), var(--ty,30px)) scale(1.1); }
+  }
+
+  .container {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 32px;
+    padding: 20px;
+    width: 100%;
+    max-width: 560px;
+  }
+
+  h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(60px, 15vw, 100px);
+    letter-spacing: 8px;
+    background: linear-gradient(135deg, var(--accent), var(--cyan), var(--gold));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-align: center;
+    line-height: 0.9;
+    filter: drop-shadow(0 0 30px #b44fff88);
+  }
+
+  .subtitle {
+    color: var(--sub);
+    font-size: 11px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-top: -20px;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+  }
+
+  input[type="text"] {
+    flex: 1;
+    background: var(--card);
+    border: 1px solid #3a2560;
+    border-radius: 4px;
+    padding: 16px 20px;
+    font-family: 'Space Mono', monospace;
+    font-size: 15px;
+    color: var(--text);
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+    letter-spacing: 2px;
+  }
+  input[type="text"]::placeholder { color: var(--sub); }
+  input[type="text"]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 20px #b44fff44;
+  }
+
+  button {
+    background: linear-gradient(135deg, var(--accent), #7b00ff);
+    border: none;
+    border-radius: 4px;
+    padding: 16px 28px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 2px;
+    color: white;
+    cursor: pointer;
+    transition: transform .15s, box-shadow .15s;
+    white-space: nowrap;
+  }
+  button:hover { transform: scale(1.04); box-shadow: 0 0 30px #b44fff88; }
+  button:active { transform: scale(0.97); }
+
+  /* Result card */
+  .result-card {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid #3a2560;
+    border-radius: 8px;
+    padding: 36px 32px;
+    text-align: center;
+    display: none;
+    flex-direction: column;
+    gap: 20px;
+    animation: slideUp .4s cubic-bezier(.16,1,.3,1) both;
+    position: relative;
+    overflow: hidden;
+  }
+  .result-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--card-glow, transparent);
+    pointer-events: none;
+  }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-name {
+    font-size: 11px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--sub);
+  }
+
+  .aura-number {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(60px, 18vw, 110px);
+    line-height: 1;
+    letter-spacing: 4px;
+    background: var(--num-gradient, linear-gradient(135deg, var(--accent), var(--cyan)));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: var(--num-glow, drop-shadow(0 0 20px #b44fff88));
+    animation: pulsate 2s ease-in-out infinite;
+  }
+  @keyframes pulsate {
+    0%,100% { filter: var(--num-glow, drop-shadow(0 0 20px #b44fff88)); }
+    50%      { filter: var(--num-glow2, drop-shadow(0 0 40px #b44fffcc)); }
+  }
+
+  .aura-label {
+    font-size: 13px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--label-color, var(--accent));
+    font-style: italic;
+  }
+
+  .aura-bar-wrap {
+    width: 100%;
+    height: 6px;
+    background: #1c1030;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .aura-bar {
+    height: 100%;
+    border-radius: 3px;
+    background: var(--bar-gradient, linear-gradient(90deg, var(--accent), var(--cyan)));
+    width: 0%;
+    transition: width 1.2s cubic-bezier(.16,1,.3,1);
+  }
+
+  .aura-verdict {
+    font-size: 13px;
+    color: var(--sub);
+    line-height: 1.8;
+    border-top: 1px solid #1c1030;
+    padding-top: 16px;
+  }
+
+  /* Particles canvas */
+  #particles {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* Zero aura shake */
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20% { transform: translateX(-10px); }
+    40% { transform: translateX(10px); }
+    60% { transform: translateX(-6px); }
+    80% { transform: translateX(6px); }
+  }
+  .shake { animation: shake .4s ease both; }
+
+  /* Infinite aura glow pulse */
+  @keyframes infiniteGlow {
+    0%,100% { box-shadow: 0 0 20px #ffd70044, inset 0 0 20px #ffd70011; }
+    50%      { box-shadow: 0 0 60px #ffd700aa, inset 0 0 40px #ffd70033; }
+  }
+  .infinite-card { animation: slideUp .4s cubic-bezier(.16,1,.3,1) both, infiniteGlow 2s ease-in-out infinite !important; border-color: #ffd700 !important; }
+  .zero-card { border-color: var(--red) !important; }
+</style>
+</head>
+<body>
+
+<canvas id="particles"></canvas>
+
+<div class="stars" id="stars"></div>
+<div class="orb" style="width:400px;height:400px;background:#5000aa;opacity:.15;top:-100px;left:-100px;--d:14s;--tx:60px;--ty:40px;"></div>
+<div class="orb" style="width:300px;height:300px;background:#003399;opacity:.12;bottom:-80px;right:-80px;--d:18s;--tx:-50px;--ty:-30px;"></div>
+
+<div class="container">
+  <div>
+    <h1>AURA<br>CHECK</h1>
+    <p class="subtitle">∙ spiritual energy measurement ∙</p>
+  </div>
+
+  <div class="input-row">
+    <input type="text" id="nameInput" placeholder="Enter your name..." autocomplete="off" spellcheck="false" />
+    <button onclick="checkAura()">SCAN</button>
+  </div>
+
+  <div class="result-card" id="resultCard">
+    <div class="result-name" id="resultName"></div>
+    <div class="aura-number" id="auraNumber"></div>
+    <div class="aura-bar-wrap"><div class="aura-bar" id="auraBar"></div></div>
+    <div class="aura-label" id="auraLabel"></div>
+    <div class="aura-verdict" id="auraVerdict"></div>
+  </div>
+</div>
+
+<script>
+// Starfield
+const starsEl = document.getElementById('stars');
+for (let i = 0; i < 120; i++) {
+  const s = document.createElement('div');
+  s.className = 'star';
+  const size = Math.random() * 2.5 + 0.5;
+  s.style.cssText = `width:${size}px;height:${size}px;top:${Math.random()*100}%;left:${Math.random()*100}%;--dur:${2+Math.random()*4}s;--op:${0.2+Math.random()*0.6};animation-delay:${Math.random()*4}s`;
+  starsEl.appendChild(s);
+}
+
+// Particle canvas
+const canvas = document.getElementById('particles');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+window.addEventListener('resize', () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; });
+let particles = [];
+function spawnParticle(x, y, color) {
+  for (let i = 0; i < 12; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = Math.random() * 3 + 1;
+    particles.push({ x, y, vx: Math.cos(angle)*speed, vy: Math.sin(angle)*speed - 1.5, alpha: 1, color, size: Math.random()*4+2 });
+  }
+}
+function animParticles() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  particles = particles.filter(p => p.alpha > 0.01);
+  for (const p of particles) {
+    p.x += p.vx; p.y += p.vy; p.vy += 0.04; p.alpha -= 0.018;
+    ctx.globalAlpha = p.alpha;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(animParticles);
+}
+animParticles();
+
+// Aura tiers for random names
+const tiers = [
+  { min: 0,    max: 500,    label: 'Aura-less NPC', verdict: 'You radiate the energy of a beige wall in a DMV waiting room. Even rocks pity you.', gradient: 'linear-gradient(135deg,#555,#333)', glow: 'drop-shadow(0 0 10px #55555566)', bar: 50, color: '#888' },
+  { min: 500,  max: 2000,   label: 'Barely Sentient', verdict: 'You have a faint spiritual signature. A dying flashlight has more presence than you.', gradient: 'linear-gradient(135deg,#884422,#cc5500)', glow: 'drop-shadow(0 0 15px #cc550066)', bar: 25, color: '#cc5500' },
+  { min: 2000, max: 8000,   label: 'Mediocre Vibes', verdict: 'Room-temperature aura. You\'re the human equivalent of unseasoned chicken.', gradient: 'linear-gradient(135deg,#335599,#4477cc)', glow: 'drop-shadow(0 0 15px #4477cc66)', bar: 45, color: '#4477cc' },
+  { min: 8000, max: 25000,  label: 'Decent Energy', verdict: 'People notice when you enter a room. Then they go back to whatever they were doing.', gradient: 'linear-gradient(135deg,#2266aa,#00aaff)', glow: 'drop-shadow(0 0 20px #00aaff88)', bar: 60, color: '#00aaff' },
+  { min: 25000,max: 70000,  label: 'Rising Aura', verdict: 'You\'ve got genuine spark. Plants grow faster near you. Probably.', gradient: 'linear-gradient(135deg,#007755,#00ff99)', glow: 'drop-shadow(0 0 20px #00ff9988)', bar: 72, color: '#00ff99' },
+  { min: 70000,max: 200000, label: 'High Vibration', verdict: 'You walk in and conversations pause. The universe is paying attention.', gradient: 'linear-gradient(135deg,#aa00cc,#ff44ff)', glow: 'drop-shadow(0 0 25px #ff44ffaa)', bar: 83, color: '#ff44ff' },
+  { min: 200000,max: 600000,label: 'Celestial Class', verdict: 'You emit frequencies that confuse satellites. Governments have a file on you.', gradient: 'linear-gradient(135deg,#0088ff,#00ffee)', glow: 'drop-shadow(0 0 30px #00ffeeaa)', bar: 91, color: '#00ffee' },
+  { min: 600000,max: 999999,label: 'Legendary Aura', verdict: 'Ancient prophecies whisper your name. Birds migrate towards you. You are the moment.', gradient: 'linear-gradient(135deg,#ff8800,#ffee00)', glow: 'drop-shadow(0 0 35px #ffee00aa)', bar: 97, color: '#ffee00' },
+];
+
+function fmt(n) {
+  if (n >= 1e6) return (n/1e6).toFixed(1) + 'M';
+  if (n >= 1e3) return (n/1e3).toFixed(1) + 'K';
+  return n.toString();
+}
+
+function checkAura() {
+  const raw = document.getElementById('nameInput').value.trim();
+  if (!raw) return;
+  const name = raw.toLowerCase().replace(/\s+/g, '');
+  const card = document.getElementById('resultCard');
+
+  // Reset
+  card.style.display = 'none';
+  card.className = 'result-card';
+  void card.offsetWidth;
+
+  let displayNum, label, verdict, gradient, glow, glow2, barPct, particleColor, isZero = false, isInfinite = false;
+
+  if (name === 'afaan') {
+    displayNum = '0';
+    label = '💀 Absolutely Zero Aura';
+    verdict = 'Bro has negative presence. When Afaan enters a room, the room leaves. Scientists study his aura as proof that nothingness can exist. L rizz. L energy. Just... L.';
+    gradient = `linear-gradient(135deg, var(--red), #880011)`;
+    glow = `drop-shadow(0 0 20px #ff2d5588)`;
+    glow2 = `drop-shadow(0 0 50px #ff2d55cc)`;
+    barPct = 0;
+    particleColor = '#ff2d55';
+    isZero = true;
+    card.classList.add('zero-card');
+  } else if (name === 'abdullah') {
+    displayNum = '∞';
+    label = '👑 INFINITE AURA — TRANSCENDENT';
+    verdict = 'The universe did not create Abdullah. Abdullah created the universe as a side project. Stars align when he blinks. His aura cannot be measured — it measures everything else. No cap, no ceiling, no limits. Simply ∞.';
+    gradient = `linear-gradient(135deg, #ffd700, #fff5a0, #ffd700)`;
+    glow = `drop-shadow(0 0 30px #ffd700aa)`;
+    glow2 = `drop-shadow(0 0 70px #ffd700ff)`;
+    barPct = 100;
+    particleColor = '#ffd700';
+    isInfinite = true;
+    card.classList.add('infinite-card');
+  } else {
+    // Deterministic-ish random based on name
+    let hash = 0;
+    for (let i = 0; i < raw.length; i++) hash = (hash * 31 + raw.charCodeAt(i)) >>> 0;
+    const tier = tiers[hash % tiers.length];
+    const rangeVal = hash % (tier.max - tier.min);
+    const auraVal = tier.min + rangeVal;
+    displayNum = fmt(auraVal);
+    label = tier.label;
+    verdict = tier.verdict;
+    gradient = tier.gradient;
+    glow = `drop-shadow(0 0 20px ${tier.color}88)`;
+    glow2 = `drop-shadow(0 0 40px ${tier.color}cc)`;
+    barPct = tier.bar + (hash % 8) - 4;
+    particleColor = tier.color;
+  }
+
+  // Apply
+  document.getElementById('resultName').textContent = `📡 scanning: ${raw}`;
+  const numEl = document.getElementById('auraNumber');
+  numEl.textContent = displayNum;
+  numEl.style.setProperty('--num-gradient', gradient);
+  numEl.style.setProperty('--num-glow', glow);
+  numEl.style.setProperty('--num-glow2', glow2);
+  document.getElementById('auraLabel').textContent = label;
+  document.getElementById('auraLabel').style.color = isInfinite ? '#ffd700' : isZero ? 'var(--red)' : 'var(--accent)';
+  document.getElementById('auraVerdict').textContent = verdict;
+
+  card.style.display = 'flex';
+  if (isZero) card.classList.add('shake');
+
+  // Bar
+  const bar = document.getElementById('auraBar');
+  bar.style.width = '0%';
+  bar.style.background = isInfinite
+    ? 'linear-gradient(90deg, #ffd700, #fffaaa, #ffd700)'
+    : isZero ? 'var(--red)' : gradient;
+  setTimeout(() => { bar.style.width = barPct + '%'; }, 100);
+
+  // Particles burst
+  const rect = card.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const bursts = isInfinite ? 5 : isZero ? 2 : 3;
+  for (let b = 0; b < bursts; b++) {
+    setTimeout(() => spawnParticle(cx + (Math.random()-0.5)*100, cy + (Math.random()-0.5)*60, particleColor), b * 120);
+  }
+}
+
+document.getElementById('nameInput').addEventListener('keydown', e => { if (e.key === 'Enter') checkAura(); });
+</script>
+</body>
+</html>
